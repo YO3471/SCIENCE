@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사람의 신경계 탐구 퀴즈 | 생명과학</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f5f4ee;
+    --paper-deep:#eae7dc;
+    --ink:#1e2a32;
+    --ink-soft:#5a6a72;
+    --line:#d7d2c2;
+
+    --cns:#c9962b;      /* 중추신경계 - 골드 */
+    --pns:#2e86ab;      /* 말초신경계 - 청록 */
+    --spark:#e4572e;    /* 활동전위/자극 - 코랄 */
+    --synapse:#6247aa;  /* 시냅스 - 보라 */
+
+    --correct:#3f7d58;
+    --wrong:#b23a2e;
+
+    --radius:14px;
+    --shadow:0 10px 30px rgba(30,42,50,0.14);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 6%, rgba(201,150,43,0.10), transparent 45%),
+      radial-gradient(circle at 90% 90%, rgba(46,134,171,0.12), transparent 45%),
+      var(--paper);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:'Noto Sans KR', sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+
+  .wrap{max-width:1200px;margin:0 auto;padding:48px 24px 90px;}
+
+  header.hero{text-align:center;margin-bottom:44px;padding-bottom:28px;border-bottom:1px solid var(--line);}
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:12px;letter-spacing:0.32em;color:var(--ink-soft);
+    text-transform:uppercase;margin-bottom:14px;
+  }
+  h1{
+    font-family:'Noto Serif KR', serif;font-weight:900;
+    font-size:clamp(28px, 4.2vw, 46px);margin:0 0 14px;letter-spacing:-0.01em;
+  }
+  header.hero p{max-width:600px;margin:0 auto;color:var(--ink-soft);font-size:15.5px;}
+
+  .stage{display:grid;grid-template-columns:minmax(280px, 420px) 1fr;gap:32px;align-items:start;}
+  @media (max-width:880px){ .stage{grid-template-columns:1fr;} }
+
+  /* ---------- Diagram panel ---------- */
+  .diagram-panel{
+    position:sticky;top:24px;
+    background:var(--paper-deep);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 20px 24px;
+    box-shadow:var(--shadow);
+  }
+  @media (max-width:880px){ .diagram-panel{position:static;} }
+
+  .diagram-panel h2{
+    font-family:'Noto Serif KR', serif;font-size:15.5px;margin:0 0 4px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .diagram-panel .sub{font-size:12px;color:var(--ink-soft);margin:0 0 14px;}
+
+  .diagram-block{background:#fdfbf6;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;}
+  .diagram-block .cap{
+    font-family:'Space Mono', monospace;font-size:10.5px;letter-spacing:0.08em;
+    color:var(--ink-soft);text-transform:uppercase;margin:0 0 8px;
+  }
+  svg.diagram{width:100%;height:auto;display:block;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font-size:11.5px;color:var(--ink-soft);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .legend i.line{width:14px;height:3px;border-radius:2px;}
+
+  .label-txt{font-family:'Noto Serif KR', serif;font-size:10.5px;font-weight:700;fill:var(--ink);}
+  .letter-tag circle{stroke:var(--ink);stroke-width:1.2;}
+  .letter-tag text{font-family:'Space Mono', monospace;font-size:10px;font-weight:700;fill:#fff;text-anchor:middle;}
+
+  /* ---------- Quiz panel ---------- */
+  .quiz-panel{background:#fdfbf6;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+
+  .progress-row{display:flex;align-items:center;gap:10px;padding:20px 26px 0;}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .2s ease, transform .2s ease;}
+  .dot.current{background:var(--ink);transform:scale(1.25);}
+  .dot.answered-correct{background:var(--correct);}
+  .dot.answered-wrong{background:var(--wrong);}
+  .progress-text{margin-left:auto;font-family:'Space Mono', monospace;font-size:12px;color:var(--ink-soft);}
+
+  .q-card{padding:26px 26px 30px;}
+  .topic-tag{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:'Space Mono', monospace;font-size:11px;font-weight:700;letter-spacing:0.04em;
+    padding:5px 12px;border-radius:999px;background:var(--paper-deep);border:1px solid var(--line);margin-bottom:16px;
+  }
+  .topic-tag i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+
+  .q-text{font-family:'Noto Serif KR', serif;font-size:clamp(17px,2.1vw,20px);font-weight:700;line-height:1.65;margin:0 0 8px;white-space:pre-line;}
+  .q-number{color:var(--spark);}
+
+  .stim-note{
+    font-size:13px;color:var(--ink-soft);background:var(--paper-deep);
+    border-left:3px solid var(--pns);padding:10px 14px;border-radius:6px;margin:12px 0 20px;
+  }
+
+  .options{display:flex;flex-direction:column;gap:10px;margin-bottom:6px;}
+  .opt{
+    text-align:left;display:flex;align-items:flex-start;gap:12px;padding:13px 16px;
+    border:1.4px solid var(--line);border-radius:10px;background:#fff;
+    font-family:'Noto Sans KR', sans-serif;font-size:14px;color:var(--ink);cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .opt:hover:not(:disabled){border-color:var(--ink-soft);background:var(--paper-deep);}
+  .opt:active:not(:disabled){transform:scale(0.995);}
+  .opt:disabled{cursor:default;}
+  .opt .idx{
+    flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1.4px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Mono', monospace;font-size:12px;font-weight:700;color:var(--ink-soft);
+  }
+  .opt.correct{border-color:var(--correct);background:rgba(63,125,88,0.08);}
+  .opt.correct .idx{background:var(--correct);border-color:var(--correct);color:#fff;}
+  .opt.wrong{border-color:var(--wrong);background:rgba(178,58,46,0.07);}
+  .opt.wrong .idx{background:var(--wrong);border-color:var(--wrong);color:#fff;}
+
+  .feedback{margin-top:18px;padding:14px 16px;border-radius:10px;font-size:13.5px;line-height:1.7;display:none;}
+  .feedback.show{display:block;}
+  .feedback.correct{background:rgba(63,125,88,0.09);border:1px solid rgba(63,125,88,0.35);}
+  .feedback.wrong{background:rgba(178,58,46,0.08);border:1px solid rgba(178,58,46,0.3);}
+  .feedback b{font-family:'Noto Serif KR', serif;}
+
+  .actions{display:flex;justify-content:flex-end;margin-top:22px;}
+  .btn{
+    font-family:'Noto Serif KR', serif;font-weight:700;font-size:14px;padding:11px 22px;border-radius:9px;
+    border:none;cursor:pointer;background:var(--ink);color:var(--paper);
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .btn:hover{opacity:0.88;}
+  .btn:active{transform:scale(0.98);}
+  .btn:focus-visible, .opt:focus-visible{outline:3px solid var(--pns);outline-offset:2px;}
+  .btn.hidden{display:none;}
+
+  .result{padding:38px 30px 34px;text-align:center;display:none;}
+  .result.show{display:block;}
+  .result h2{font-family:'Noto Serif KR', serif;font-size:24px;margin:10px 0 6px;}
+  .result .score{font-family:'Space Mono', monospace;font-size:14px;color:var(--ink-soft);margin-bottom:22px;}
+  .review{text-align:left;display:flex;flex-direction:column;gap:10px;margin:0 0 26px;}
+  .review-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:#fff;}
+  .review-row .mark{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;}
+  .review-row .mark.ok{background:var(--correct);}
+  .review-row .mark.no{background:var(--wrong);}
+  .review-row .region-name{font-family:'Noto Serif KR', serif;font-weight:700;flex:0 0 auto;min-width:120px;}
+  .result .btn{background:var(--spark);}
+
+  footer{text-align:center;margin-top:40px;font-size:12px;color:var(--ink-soft);}
+
+  @media (prefers-reduced-motion: reduce){
+    .opt,.dot,.btn{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">고등학교 생명과학 · 수능 기출 유형 학습 퀴즈</div>
+    <h1>사람의 신경계 탐구 퀴즈</h1>
+    <p>뉴런의 구조, 흥분의 전도와 전달, 중추·말초 신경계의 특징을 인체 구조도와 함께 확인해 보세요. 정답을 맞히면 축삭을 따라 신경 흥분이 전도됩니다.</p>
+  </header>
+
+  <div class="stage">
+
+    <!-- DIAGRAM PANEL -->
+    <aside class="diagram-panel">
+      <h2>🧠 신경계 구조도</h2>
+      <p class="sub">문제에서 참고할 인체·뉴런 구조도입니다.</p>
+
+      <div class="diagram-block">
+        <p class="cap">Fig. 1 — 중추 신경계와 말초 신경계</p>
+        <svg class="diagram" viewBox="0 0 260 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="사람 몸에서 중추신경계와 말초신경계의 분포를 나타낸 구조도">
+          <!-- 몸 윤곽 (라인 아트) -->
+          <g fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+            <circle cx="130" cy="38" r="20"/>
+            <path d="M130,58 L130,80"/>
+            <path d="M100,80 L160,80"/>
+            <path d="M110,80 L108,168"/>
+            <path d="M150,80 L152,168"/>
+            <path d="M100,80 C80,100 70,130 66,170"/>
+            <path d="M160,80 C180,100 190,130 194,170"/>
+            <path d="M112,168 C108,230 104,290 100,350"/>
+            <path d="M148,168 C152,230 156,290 160,350"/>
+          </g>
+
+          <!-- 중추신경계 (뇌 + 척수) -->
+          <g>
+            <ellipse cx="130" cy="36" rx="13" ry="11" fill="var(--cns)" opacity="0.85"/>
+            <path d="M130,58 C129,100 129,140 129,168" stroke="var(--cns)" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- 말초신경계 (뇌신경 + 척수신경 가지) -->
+          <g stroke="var(--pns)" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.9">
+            <path d="M129,95 C110,100 90,112 68,132"/>
+            <path d="M129,95 C150,100 170,112 192,132"/>
+            <path d="M129,130 C112,150 100,160 90,168"/>
+            <path d="M129,130 C148,150 160,160 170,168"/>
+            <path d="M129,168 C118,220 108,280 101,346"/>
+            <path d="M129,168 C142,220 152,280 159,346"/>
+          </g>
+
+          <text class="label-txt" x="150" y="34">A</text>
+          <text class="label-txt" x="150" y="120">B</text>
+        </svg>
+        <div class="legend">
+          <span><i style="background:var(--cns)"></i>중추 신경계 (A) — 뇌, 척수</span>
+          <span><i style="background:var(--pns)"></i>말초 신경계 (B) — 뇌신경, 척수신경</span>
+        </div>
+      </div>
+
+      <div class="diagram-block">
+        <p class="cap">Fig. 2 — 뉴런의 구조</p>
+        <svg class="diagram" viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="뉴런의 가지돌기, 신경세포체, 축삭, 축삭 말단 구조를 나타낸 그림">
+          <!-- 가지돌기 -->
+          <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M35,85 L15,60"/>
+            <path d="M35,85 L10,80"/>
+            <path d="M35,85 L15,110"/>
+            <path d="M35,85 L18,130"/>
+          </g>
+          <!-- 신경세포체 -->
+          <circle cx="55" cy="85" r="20" fill="#fdfbf6" stroke="var(--ink)" stroke-width="2.2"/>
+          <circle cx="55" cy="85" r="6" fill="var(--ink)" opacity="0.55"/>
+
+          <!-- 축삭 + 말이집(node of ranvier 포함) -->
+          <path id="axonPath" d="M75,85 L230,85" stroke="var(--ink)" stroke-width="2" fill="none"/>
+          <g>
+            <rect x="88" y="76" width="24" height="18" rx="9" fill="none" stroke="var(--cns)" stroke-width="2.4"/>
+            <rect x="120" y="76" width="24" height="18" rx="9" fill="none" stroke="var(--cns)" stroke-width="2.4"/>
+            <rect x="152" y="76" width="24" height="18" rx="9" fill="none" stroke="var(--cns)" stroke-width="2.4"/>
+            <rect x="184" y="76" width="24" height="18" rx="9" fill="none" stroke="var(--cns)" stroke-width="2.4"/>
+          </g>
+
+          <!-- 축삭 말단 -->
+          <g stroke="var(--synapse)" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M230,85 L252,68"/>
+            <path d="M230,85 L256,85"/>
+            <path d="M230,85 L252,102"/>
+          </g>
+          <circle cx="252" cy="68" r="3" fill="var(--synapse)"/>
+          <circle cx="256" cy="85" r="3" fill="var(--synapse)"/>
+          <circle cx="252" cy="102" r="3" fill="var(--synapse)"/>
+
+          <!-- 신경 흥분 펄스 (정답 시 애니메이션) -->
+          <circle id="impulseDot" r="5" fill="var(--spark)" opacity="0">
+            <animateMotion id="impulseAnim" dur="1.1s" begin="indefinite" fill="freeze" path="M75,85 L230,85"/>
+          </circle>
+
+          <!-- 라벨 태그 A~D -->
+          <g class="letter-tag">
+            <circle cx="20" cy="45" r="9" fill="var(--pns)"/><text x="20" y="49">A</text>
+            <circle cx="55" cy="55" r="9" fill="var(--pns)"/><text x="55" y="59">B</text>
+            <circle cx="150" cy="60" r="9" fill="var(--pns)"/><text x="150" y="64">C</text>
+            <circle cx="250" cy="45" r="9" fill="var(--pns)"/><text x="250" y="49">D</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i style="background:var(--pns)"></i>A 가지돌기 · B 신경세포체 · C 축삭(말이집) · D 축삭 말단</span>
+        </div>
+      </div>
+
+      <div class="legend" id="impulseStatus" style="font-family:'Space Mono',monospace;">
+        <span><i style="background:var(--spark)"></i>정답 시 축삭을 따라 흥분이 전도돼요</span>
+      </div>
+    </aside>
+
+    <!-- QUIZ PANEL -->
+    <main class="quiz-panel">
+      <div class="progress-row" id="progressRow"></div>
+      <div class="q-card" id="qCard"></div>
+
+      <div class="result" id="result">
+        <h2 id="resultTitle">퀴즈 완료!</h2>
+        <p class="score" id="resultScore"></p>
+        <div class="review" id="reviewList"></div>
+        <button class="btn" id="retryBtn">다시 풀기</button>
+      </div>
+    </main>
+  </div>
+
+  <footer>생명과학Ⅰ · 신경계 단원 학습 자료 — 실제 수능 문항이 아닌 기출 유형을 참고한 자체 제작 문제입니다.</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    topic: "뉴런의 구조",
+    color: "var(--pns)",
+    q: "01. Fig. 2는 어떤 뉴런의 구조를 나타낸 것이다. A~D는 각각 가지돌기, 신경세포체, 축삭(말이집), 축삭 말단 중 하나이다.\n이에 대한 설명으로 옳은 것은?",
+    stim: "Fig. 2의 A는 여러 갈래로 뻗은 구조, B는 핵을 포함한 둥근 구조, C는 마디 모양의 말이집으로 싸인 부분, D는 다른 세포와 접하는 말단부이다.",
+    options: [
+      "A(가지돌기)는 다른 뉴런이나 감각 기관으로부터 오는 자극을 받아들인다.",
+      "B(신경세포체)에는 핵과 대부분의 세포 소기관이 들어 있지 않다.",
+      "C(축삭)는 모든 종류의 뉴런에서 말이집으로 완전히 싸여 있다.",
+      "D(축삭 말단)에서는 화학적 신호 없이 흥분이 다음 세포로 직접 전달된다.",
+      "A~D 중 흥분의 전도 속도가 가장 빠른 부위는 B이다."
+    ],
+    answer: 0,
+    explain: "가지돌기(A)는 다른 뉴런이나 감각 기관에서 오는 자극을 받아들이는 부위입니다. 신경세포체(B)에는 핵과 세포 소기관이 들어 있고, 말이집은 일부 뉴런(말이집 신경)에만 존재하며, 축삭 말단(D)에서는 신경 전달 물질을 통한 화학적 신호로 흥분이 전달됩니다."
+  },
+  {
+    topic: "활동전위와 막전위 변화",
+    color: "var(--spark)",
+    q: "02. 어떤 뉴런에 역치 이상의 자극을 주었을 때, 시간에 따른 막전위 변화를 관찰했다. 자극 직후 막전위는 휴지 전위(구간 Ⅰ)에서 빠르게 상승한 뒤(구간 Ⅱ), 다시 하강하여 휴지 전위로 되돌아간다(구간 Ⅲ).\n이에 대한 설명으로 옳은 것은?",
+    stim: "구간 Ⅰ = 휴지 전위 상태, 구간 Ⅱ = 막전위가 급격히 상승하는 구간(탈분극), 구간 Ⅲ = 막전위가 다시 하강하는 구간(재분극)",
+    options: [
+      "구간 Ⅰ에서는 Na⁺-K⁺ 펌프에 의한 이온의 이동이 전혀 일어나지 않는다.",
+      "구간 Ⅱ에서는 Na⁺ 통로가 열려 Na⁺이 세포 안으로 확산되어 유입된다.",
+      "구간 Ⅲ에서는 Na⁺ 통로가 계속 열려 있어 막전위가 계속 상승한다.",
+      "구간 Ⅰ~Ⅲ 전 구간에서 세포 안쪽의 전위는 항상 바깥쪽보다 높다.",
+      "구간 Ⅲ(재분극)에서는 K⁺이 세포 안으로 유입되어 막전위가 하강한다."
+    ],
+    answer: 1,
+    explain: "탈분극(구간 Ⅱ)은 전압 개폐성 Na⁺ 통로가 열려 Na⁺이 세포 안으로 확산되어 들어오면서 막전위가 급격히 상승하는 현상입니다. 휴지 전위 상태(Ⅰ)에서도 Na⁺-K⁺ 펌프는 계속 작동하며, 재분극(Ⅲ)은 K⁺ 통로가 열려 K⁺이 세포 밖으로 유출되면서 일어납니다."
+  },
+  {
+    topic: "흥분의 전도",
+    color: "var(--cns)",
+    q: "03. 말이집 신경과 민말이집 신경에서 일어나는 흥분의 전도에 대한 설명으로 옳은 것은?",
+    stim: null,
+    options: [
+      "민말이집 신경은 도약전도가 일어나 흥분 전도 속도가 말이집 신경보다 빠르다.",
+      "말이집 신경은 랑비에 결절에서만 활동전위가 발생하며, 이로 인해 도약전도가 일어난다.",
+      "자극의 세기가 강할수록 하나의 뉴런에서 발생하는 활동전위 하나의 크기(진폭)가 커진다.",
+      "역치 미만의 자극을 주어도 활동전위가 발생하여 흥분이 전도된다.",
+      "축삭 한가운데를 자극하면 흥분은 항상 한쪽 방향으로만 전도된다."
+    ],
+    answer: 1,
+    explain: "말이집으로 싸인 부분은 절연되어 있어 랑비에 결절에서만 활동전위가 발생하고, 흥분이 결절 사이를 건너뛰듯 이동하는 도약전도가 일어나 전도 속도가 빠릅니다. 활동전위는 실무율(all-or-none)을 따르므로 자극이 역치 이상이면 크기는 항상 일정하며, 역치 미만 자극에서는 활동전위가 발생하지 않습니다."
+  },
+  {
+    topic: "중추 신경계",
+    color: "var(--cns)",
+    q: "04. 사람의 중추 신경계를 구성하는 각 부위에 대한 설명으로 옳지 않은 것은?",
+    stim: null,
+    options: [
+      "대뇌는 좌우 두 반구로 나뉘며, 기억·추리·판단 등 고등 정신 기능을 담당한다.",
+      "소뇌는 몸의 자세와 균형을 유지하는 데 관여한다.",
+      "간뇌의 시상하부는 체온, 삼투압 등 체내 항상성 조절의 중추이다.",
+      "연수는 호흡 운동, 심장 박동 등 생명 유지에 필수적인 기능을 조절한다.",
+      "척수는 대뇌의 명령이 있어야만 반사가 일어날 수 있다."
+    ],
+    answer: 4,
+    explain: "무릎 반사, 회피 반사와 같은 척수 반사는 대뇌를 거치지 않고 척수를 중추로 하여 빠르게 일어납니다. 따라서 '대뇌의 명령이 있어야만 반사가 일어난다'는 설명은 옳지 않습니다. 나머지 대뇌·소뇌·간뇌·연수에 대한 설명은 모두 옳습니다."
+  },
+  {
+    topic: "말초 신경계 · 자율 신경",
+    color: "var(--pns)",
+    q: "05. 자율 신경계에 속하는 교감 신경과 부교감 신경에 대한 설명으로 옳은 것은?",
+    stim: null,
+    options: [
+      "교감 신경은 부교감 신경보다 신경절 이전(절전) 뉴런의 길이가 길다.",
+      "교감 신경의 절전 뉴런 말단에서는 아세틸콜린이, 절후 뉴런 말단에서는 노르에피네프린이 분비된다.",
+      "부교감 신경이 흥분하면 심장 박동이 촉진되고 소화 운동은 억제된다.",
+      "교감 신경과 부교감 신경의 절전 뉴런은 모두 척수에서만 뻗어 나온다.",
+      "동공은 교감 신경이 흥분하면 축소되고, 부교감 신경이 흥분하면 확대된다."
+    ],
+    answer: 1,
+    explain: "교감 신경은 절전 뉴런의 말단에서 아세틸콜린을, 절후 뉴런의 말단에서 노르에피네프린을 분비합니다. 교감 신경은 절전 뉴런이 짧고 절후 뉴런이 긴 반면, 부교감 신경은 절전 뉴런이 길고 절후 뉴런이 짧습니다. 부교감 신경은 심장 박동을 억제하고 소화 운동을 촉진하며, 동공은 교감 신경 흥분 시 확대, 부교감 신경 흥분 시 축소됩니다."
+  }
+];
+
+let current = 0;
+let score = 0;
+const results = [];
+
+const progressRow = document.getElementById('progressRow');
+const qCard = document.getElementById('qCard');
+const resultEl = document.getElementById('result');
+const impulseDot = document.getElementById('impulseDot');
+const impulseAnim = document.getElementById('impulseAnim');
+
+function buildProgress(){
+  progressRow.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.id = 'dot-' + i;
+    progressRow.appendChild(d);
+  });
+  const txt = document.createElement('div');
+  txt.className = 'progress-text';
+  txt.id = 'progressText';
+  progressRow.appendChild(txt);
+  updateProgress();
+}
+
+function updateProgress(){
+  QUESTIONS.forEach((q, i) => {
+    const d = document.getElementById('dot-' + i);
+    d.classList.remove('current','answered-correct','answered-wrong');
+    const r = results[i];
+    if (r){ d.classList.add(r.correct ? 'answered-correct' : 'answered-wrong'); }
+    else if (i === current){ d.classList.add('current'); }
+  });
+  const t = document.getElementById('progressText');
+  if (t) t.textContent = (current+1) + ' / ' + QUESTIONS.length;
+}
+
+function renderQuestion(){
+  const item = QUESTIONS[current];
+  qCard.innerHTML = '';
+
+  const tag = document.createElement('div');
+  tag.className = 'topic-tag';
+  tag.innerHTML = '<i style="background:' + item.color + '"></i>' + item.topic;
+  qCard.appendChild(tag);
+
+  const qText = document.createElement('p');
+  qText.className = 'q-text';
+  qText.textContent = item.q;
+  qCard.appendChild(qText);
+
+  if (item.stim){
+    const stim = document.createElement('div');
+    stim.className = 'stim-note';
+    stim.textContent = item.stim;
+    qCard.appendChild(stim);
+  }
+
+  const optsWrap = document.createElement('div');
+  optsWrap.className = 'options';
+  const marks = ['①','②','③','④','⑤'];
+
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = '<span class="idx">' + marks[idx] + '</span><span>' + opt + '</span>';
+    btn.addEventListener('click', () => selectAnswer(idx, btn, optsWrap, item));
+    optsWrap.appendChild(btn);
+  });
+  qCard.appendChild(optsWrap);
+
+  const fb = document.createElement('div');
+  fb.className = 'feedback';
+  fb.id = 'feedback';
+  qCard.appendChild(fb);
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'btn hidden';
+  nextBtn.id = 'nextBtn';
+  nextBtn.textContent = (current === QUESTIONS.length - 1) ? '결과 보기' : '다음 문제';
+  nextBtn.addEventListener('click', goNext);
+  actions.appendChild(nextBtn);
+  qCard.appendChild(actions);
+
+  updateProgress();
+}
+
+function selectAnswer(idx, btn, optsWrap, item){
+  const allBtns = optsWrap.querySelectorAll('.opt');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === item.answer;
+  if (isCorrect){
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    allBtns[item.answer].classList.add('correct');
+  }
+
+  const fb = document.getElementById('feedback');
+  fb.classList.add('show', isCorrect ? 'correct' : 'wrong');
+  fb.innerHTML = '<b>' + (isCorrect ? '정답입니다. ' : '아쉽지만 오답입니다. ') + '</b>' + item.explain;
+
+  fireImpulse(isCorrect);
+
+  results[current] = { region: item.topic, correct: isCorrect };
+  if (isCorrect) score++;
+
+  document.getElementById('nextBtn').classList.remove('hidden');
+  updateProgress();
+}
+
+function fireImpulse(isCorrect){
+  impulseDot.setAttribute('fill', isCorrect ? 'var(--spark)' : 'var(--wrong)');
+  impulseDot.setAttribute('opacity', '1');
+  impulseAnim.setAttribute('dur', isCorrect ? '1.1s' : '0.4s');
+  impulseAnim.setAttribute('path', isCorrect ? 'M75,85 L230,85' : 'M75,85 L130,85');
+  try{ impulseAnim.beginElement(); }catch(e){}
+  setTimeout(() => { impulseDot.setAttribute('opacity','0'); }, isCorrect ? 1300 : 700);
+}
+
+function goNext(){
+  current++;
+  if (current >= QUESTIONS.length){ showResult(); }
+  else { renderQuestion(); }
+}
+
+function showResult(){
+  qCard.style.display = 'none';
+  progressRow.style.display = 'none';
+  resultEl.classList.add('show');
+
+  const title = document.getElementById('resultTitle');
+  const scoreText = document.getElementById('resultScore');
+  let msg;
+  if (score === 5) msg = '완벽해요! 신경계 핵심 개념을 정확히 이해했어요.';
+  else if (score >= 3) msg = '잘했어요! 조금만 더 정리하면 완벽할 거예요.';
+  else msg = '뉴런 구조와 흥분 전도 개념을 다시 살펴보세요.';
+
+  title.textContent = msg;
+  scoreText.textContent = '5문제 중 ' + score + '문제를 맞혔습니다.';
+
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = '';
+  results.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'review-row';
+    row.innerHTML =
+      '<span class="mark ' + (r.correct ? 'ok' : 'no') + '">' + (r.correct ? '✓' : '✕') + '</span>' +
+      '<span class="region-name">' + r.region + '</span>';
+    reviewList.appendChild(row);
+  });
+}
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  current = 0; score = 0; results.length = 0;
+  qCard.style.display = ''; progressRow.style.display = '';
+  resultEl.classList.remove('show');
+  buildProgress();
+  renderQuestion();
+});
+
+buildProgress();
+renderQuestion();
+</script>
+</body>
+</html>
